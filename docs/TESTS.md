@@ -86,3 +86,47 @@ node --test tests/clock.cjs
 ```
 
 Das Skript baut mit `tools/mate/Cargo.lock` in einem temporären Verzeichnis und ersetzt den komprimierten Block `mate-wasm` in `index.html`. Es gibt die SHA-256-Prüfsumme des unkomprimierten Moduls aus. Beim ersten Build werden die Rust-Abhängigkeiten geladen. Bei Änderungen der Abhängigkeiten auch die Lizenzhinweise in `THIRD_PARTY.txt` und im HTML aktualisieren.
+
+## Wiederherstellung prüfen
+
+Die Browserläufe verwenden Wegwerfprofile. Der lokale Test umfasst gemeinsames Spiel und Spiel gegen den Computer, Fortsetzen, Löschabbruch, Bestätigung, unlesbare Version und gesperrten Speicher. Chromium beendet den Renderer über `Page.crash`. WebKit schließt den Tab kontrolliert.
+
+```sh
+node tests/local-recovery.cjs chromium
+node tests/local-recovery.cjs webkit
+node tests/multiplayer.cjs --recover
+node tests/multiplayer.cjs --recover --pending
+node tests/multiplayer.cjs --recover --write-failure
+node tests/multiplayer.cjs --concurrent-rematch
+node tests/multiplayer.cjs --recover --time
+node tests/multiplayer.cjs --recover --flag
+```
+
+Der Mehrspielertest prüft nach einer bestätigten Aktion den Absturz des Host-Tabs, Wiederherstellung im gleichen Browserprofil, die Sperre gegen einen zweiten Host und die Fortsetzung mit den ursprünglichen Gästen. Bei einer blockierten Datenbank bleibt der letzte bestätigte Stand maßgeblich. Eine gesonderte Probe bricht die nächste Transaktion absichtlich ab. Der Revanchetest überlappt die Zusagen bei verzögerter Speicherung. Standardmäßig ersetzt der Test die Vermittlung durch einen lokalen Signalaustausch. Für eine Prüfung mit öffentlichen Diensten ausschließlich fiktive Namen und frische Räume verwenden. `--direct` beziehungsweise `--relay` aktiviert die externen Dienste. `--pages` lädt die veröffentlichte Seite und vergleicht ihre Bytes mit der lokalen Datei.
+
+## Zugliste, Brettdrehung und Eröffnungsdaten
+
+`scoresheet.cjs` überprüft in vier Bildschirmgrößen die Seitenwahl, Markierungen, Bewegungseinstellungen, Restzeit und Bedienung der Uhr direkt am Brett. Es öffnet fünf Stellungen aus der Zugliste und kontrolliert Rückkehr, Wechsel der Figurenkürzel, echte PGN-Downloads und das Abbrechen einer neuen Partie. In einer laufenden Zeitpartie ist der Zugriff auf die Analyse gesperrt.
+
+```sh
+node tests/scoresheet.cjs chromium
+node tests/scoresheet.cjs webkit
+node tests/commentary.cjs
+node tests/commentary-ui.cjs chromium
+node tests/commentary-ui.cjs webkit
+node tests/multiplayer.cjs --commentary
+node tests/multiplayer.cjs --commentary --mixed
+```
+
+Die Tests vergleichen Eröffnungsstellungen, Zugumstellungen, Taktikmotive, Rückblenden und Beispiele. Sie prüfen auch, dass die laufende Zeitpartie keine Kommentare anbietet und dass sich das echte Brett beim Nachspielen nicht ändert.
+
+Mit Python 3 und `chess==1.11.2` prüft `python3 tools/openings/build.py --check` die eingebetteten Daten gegen den festgelegten öffentlichen Quellstand. Für eine Offline-Prüfung `--data-dir /pfad/zum/datensatz` angeben. Der Ordner muss die fünf unveränderten Dateien `a.tsv` bis `e.tsv` enthalten. Die Prüfsummen stehen im Werkzeug.
+
+## Quellen und Lizenztexte prüfen
+
+Die beiden folgenden Läufe öffnen die Offline-Ansicht mit Touch beziehungsweise Tastatur, vergleichen die aufgeklappten Texte mit den Projektdateien und prüfen Escape, Fokusrückkehr und Linkziel. Das externe Ziel wird lokal abgefangen. Mit `--pages` als letztem Argument prüft der Test die öffentliche Seite und vergleicht die HTML-Datei byteweise.
+
+```sh
+node tests/licenses.cjs chromium
+node tests/licenses.cjs webkit
+```

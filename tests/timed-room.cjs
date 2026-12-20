@@ -69,7 +69,7 @@ module.exports=async({table,open,button,cell,all,confirm,flags,host,browser,rela
     const pg=table[i];
     await cell(pg,from);await pg.waitForSelector('#fields [data-cell="'+to+'"].can');
     await cell(pg,to);
-    await all('.ledger li',san);
+    await all('.ledger li:last-child .scoreText',san.replace(/[QBNR]/g,p=>({Q:'D',B:'L',N:'S',R:'T'})[p]));
     if(!san.endsWith('#'))await running(1-i);
   }
   async function pgn(pg){
@@ -116,7 +116,7 @@ module.exports=async({table,open,button,cell,all,confirm,flags,host,browser,rela
     const idx=s=>(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]);
     for(const [j,m] of line.entries()){
       const pg=table[j%2];
-      if(j===1)await button(host,'history');
+      if(j===1){await button(host,'history');await host.click('.scoreDetail summary')}
       await cell(pg,idx(m));
       await pg.click('[data-cell="'+idx(m.slice(2))+'"].can');
       if(m[4])await pg.click('[data-do=promote][data-key="'+m[4]+'"]');
@@ -131,6 +131,8 @@ module.exports=async({table,open,button,cell,all,confirm,flags,host,browser,rela
     for(const pg of table){
       assert.equal(await pg.locator('#fields [aria-label*="Schwarz"]').count(),1);
       await button(pg,'history');
+      assert.equal(await pg.locator('.scoreTable .scoreTime').count(),32);
+      await pg.click('.scoreDetail summary');
       assert.equal(await pg.locator('.clockLog tbody tr').count(),32);
       await pg.locator('#sheet').evaluate(el=>el.scrollTop=el.scrollHeight);
       assert(await pg.locator('#sheetClock').evaluate(el=>{
@@ -201,6 +203,9 @@ module.exports=async({table,open,button,cell,all,confirm,flags,host,browser,rela
   assert.equal(await guest.locator('[data-do=drawYes]').count(),0);
   // Clocks remain visible in both move lists and the authoritative result closes those dialogs.
   await Promise.all(table.map(pg=>button(pg,'history')));
+  const shown=await Promise.all(table.map(pg=>pg.locator('.scoreTable tbody tr').allInnerTexts()));
+  assert.equal(shown[0].length,2);assert.deepEqual(shown[0],shown[1]);
+  await Promise.all(table.map(pg=>pg.click('.scoreDetail summary')));
   const logs=await Promise.all(table.map(pg=>pg.locator('.clockLog tbody tr').allInnerTexts()));
   assert.equal(logs[0].length,4);assert.deepEqual(logs[0],logs[1]);
   if(preset){

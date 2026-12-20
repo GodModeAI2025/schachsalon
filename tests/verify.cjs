@@ -102,7 +102,8 @@ async function profile(browser,width,height,withoutGPU){
     await move(12,28);await move(54,38);await move(3,39);
     await has('#inside','Schachmatt');await has('.bigresult','Schwarz');
     await action('close','#sheet');
-    await action('history');await has('.full-log','Qh4#');
+    await action('history');await has('.full-log','Dh4#');
+    await press('[data-do=setNotation][data-key=san]');await has('.full-log','Qh4#');
     const pending=p.waitForEvent('download');await action('pgn','#inside');
     const download=await pending;
     assert.equal(download.suggestedFilename(),'Schachsalon.pgn');

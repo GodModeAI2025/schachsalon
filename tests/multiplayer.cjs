@@ -108,6 +108,7 @@ async function run(browser){
       connection:relay?'Relay':external?'WebRTC':'WebRTC / local signaling',proof,errors}));
     return;
   }
+  if(flags.has('--recover'))await require('./recovery.cjs').setup(host,flags,kind);
   if(relay)await host.check('input[value=relay]');
   await host.click('#entry button[type=submit]');
   await host.waitForSelector('#roomCode');
@@ -132,10 +133,62 @@ async function run(browser){
     await all('#lobby',String(i+1)+' von '+seats+' verbunden');
     if(i<seats-1)assert(await locator(host,'[data-do=start]').isDisabled());
   }
+  if(flags.has('--recover')&&kind==='chess'&&(flags.has('--time')||flags.has('--flag'))){
+    await button(table[1],'ready','#lobby');
+    await host.waitForSelector('[data-do=start]:enabled');
+  }
   assert(await locator(host,'[data-do=start]').isEnabled());
   await button(host,'start');
   await Promise.all(table.map(pg=>pg.waitForSelector('#fields [data-cell]')));
   const guest=table[1];
+  if(flags.has('--recover')){
+    const proof=await require('./recovery.cjs').exercise({table,cell,button,confirm,all,host,guest,flags,relay,code,url,slug,kind,engine,bytes});
+    assert.deepEqual(errors,[]);
+    if(!pages&&!external)assert.deepEqual(attempts,[]);
+    console.log(JSON.stringify({slug,sha256,engine:engine.name(),version:browser.version(),seats,source:pages?'Pages':'file',
+      connection:relay?'Relay':external?'WebRTC':'WebRTC / local signaling',proof,errors}));
+    return;
+  }
+  if(flags.has('--commentary')){
+    const captions=[];
+    const step=async(i,a,b,n)=>{
+      const p=table[i];
+      await cell(p,a);await p.waitForSelector('[data-cell="'+b+'"].can');await cell(p,b);
+      await Promise.all(table.map(t=>t.waitForSelector('.ledger li:nth-child('+Math.min(n,6)+')')));
+      const headlines=await Promise.all(table.map(t=>t.innerText('.insight')));
+      assert.equal(headlines[0],headlines[1]);
+      captions.push(await host.innerText('.insight strong'));
+    };
+    await step(0,52,36,1);
+    await button(host,'replay');
+    await host.click('#earlier');
+    await step(1,12,28,2);
+    assert.equal(await host.inputValue('#moveChoice'),'0');
+    await host.click('#liveMove');
+    assert.equal(await host.inputValue('#moveChoice'),'1');
+    await host.keyboard.press('Escape');
+    await step(0,62,45,3);
+    await button(host,'replay');
+    await step(1,1,18,4);
+    await host.waitForFunction(()=>document.querySelector('#moveChoice').value==='3');
+    await host.keyboard.press('Escape');
+    await step(0,61,34,5);
+    assert.equal(captions.at(-1),'Italienische Partie');
+    await button(guest,'replay');
+    assert.equal(await guest.locator('.miniSquare').first().getAttribute('data-spot'),'h1');
+    await guest.keyboard.press('Escape');await button(guest,'explain');
+    assert.equal(await guest.locator('.insight').count(),0);
+    assert(await host.isVisible('.insight'));
+    await cell(guest,6);await guest.waitForSelector('[data-cell="21"].can');await cell(guest,21);
+    await all('.ledger','Sf6');
+    assert.equal(await guest.locator('.insight').count(),0);
+    await button(guest,'explain');
+    assert.equal(await guest.innerText('.insight'),await host.innerText('.insight'));
+    assert.deepEqual(errors,[]);
+    if(!pages&&!external)assert.deepEqual(attempts,[]);
+    console.log(JSON.stringify({slug,sha256,engine:engine.name(),version:browser.version(),captions,guestFlip:true,live:true,independent:true,flags:[...flags],errors}));
+    return;
+  }
   // Inspect the guest's view in this same click, before a network reply can arrive.
   for(const pg of table.slice(1))await pg.evaluate(()=>{
     window.turnChecks=[];
@@ -153,7 +206,7 @@ async function run(browser){
   });
   await button(host,'offer');await button(guest,'drawNo');
   await all('#turnbar','am Zug');
-  for(const [side,a,b,move] of [[0,53,45,'f3'],[1,12,28,'e5'],[0,54,38,'g4'],[1,3,39,'Qh4#']]){
+  for(const [side,a,b,move] of [[0,53,45,'f3'],[1,12,28,'e5'],[0,54,38,'g4'],[1,3,39,'Dh4#']]){
     await cell(table[side],a);
     await table[side].waitForSelector('[data-cell="'+b+'"].can');
     await cell(table[side],b);
@@ -162,7 +215,9 @@ async function run(browser){
   await all('#inside','Schachmatt');
   await confirm(guest,'.bigresult','Du gewinnst');
   await confirm(host,'.bigresult','Bea gewinnt');
-  await Promise.all(table.map(pg=>button(pg,'again','#sheet')));
+  if(flags.has('--concurrent-rematch')){
+    await require('./recovery.cjs').concurrentRematch({host,guest,button,url,slug,all});
+  }else await Promise.all(table.map(pg=>button(pg,'again','#sheet')));
   await all('.round','Runde 2');
   const guestActions=[];
   for(const pg of table.slice(1)){
@@ -180,7 +235,7 @@ async function run(browser){
   await Promise.all(table.map(pg=>pg.waitForSelector('#homeView')));
   assert.deepEqual(errors,[]);
   if(!external&&!pages)assert.deepEqual(attempts,[]);
-  console.log(JSON.stringify({slug,sha256,guestActions,engine:engine.name(),version:browser.version(),seats,source:pages?'Pages':'file',connection:relay?'Relay':external?'WebRTC':'WebRTC / local signaling',errors}));
+  console.log(JSON.stringify({slug,sha256,guestActions,concurrentRematch:flags.has('--concurrent-rematch'),engine:engine.name(),version:browser.version(),seats,source:pages?'Pages':'file',connection:relay?'Relay':external?'WebRTC':'WebRTC / local signaling',errors}));
 }
 (async()=>{
   const browser=await engine.launch(engine===chromium&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});

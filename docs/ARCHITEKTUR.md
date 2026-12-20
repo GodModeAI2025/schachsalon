@@ -24,7 +24,7 @@ Beide Seiten beginnen mit Grundzeit plus erstem Fischer-Zuschlag. Weiß läuft z
 
 Der Host sendet bei jeder Änderung die Version, beide Restzeiten zum Zugbeginn, Zugrecht, Zugbeginn und seinen Sendezeitpunkt. Der Gast schätzt die Differenz der beiden lokalen Zeitachsen über mehrere Hin- und Rückwege. Er verwendet die kürzeste gemessene Laufzeit der letzten 12,5 Sekunden. Nach dem Start folgen kurze Messabstände und danach alle 2,5 Sekunden eine neue Probe. Bei Rückkehr zum Tab startet die Messung erneut. Die Anzeige berechnet sich jeweils aus der Frist. Die Bildwiederholrate ändert sie nicht. Ungleich lange Übertragungswege und gedrosselte Tabs können kurzzeitig unterschiedliche Anzeigen verursachen.
 
-Bei einer Trennung läuft die Uhr beim Host weiter. Der Gast sieht bis zur Rückkehr eine Schätzung, danach den verbindlichen Spielstand. Der Host muss seinen Tab offen halten und den Ruhezustand vermeiden. Schließt er den Raum oder lädt ihn neu, entfällt die zentrale Zeitmessung. Es gibt keinen externen Schiedsrichter und keine Turnierzulassung.
+Bei einer Trennung läuft die Uhr beim Host weiter. Der Gast sieht bis zur Rückkehr eine Schätzung, danach den verbindlichen Spielstand. Der Host muss seinen Tab offen halten und den Ruhezustand vermeiden. Beim Wiederanlauf nach einem Tab-Ausfall wird die Zeit der Unterbrechung berücksichtigt. Bewusstes Verlassen beendet die Partie. Es gibt keinen externen Schiedsrichter und keine Turnierzulassung.
 
 ### Entscheidung bei Zeitüberschreitung
 
@@ -38,7 +38,7 @@ Grundlagen sind die [FIDE-Regeln für Online-Schach, insbesondere Artikel 3, 4, 
 
 - Beim Aufruf von GitHub Pages erhält GitHub die übliche Seitenanfrage. Einladungen tragen den Code im URL-Fragment `#raum=`. Er gehört nicht zur HTTP-Anfrage der Seite. Das Teilen der vollständigen Adresse gibt den Code weiter.
 - Erst nach **Raum öffnen** oder **Beitreten** startet die Online-Verbindung. Ein Direkt-Raum nutzt die [PeerJS-Vermittlung](https://peerjs.com/server/getting-started), Google STUN und gegebenenfalls den selbst gewählten TURN-Dienst. Bei WebRTC können Gegenstellen und beteiligte Dienste IP-Adressen sehen. Optionale TURN-Zugangsdaten werden für die Verbindung im Tab verwendet und nicht in die Einladung geschrieben.
-- Im Relay-Modus wird das mitgelieferte iroh-Modul geladen. Der öffentliche [n0-Relay-Dienst](https://docs.iroh.computer/deployment/security-privacy) vermittelt verschlüsselte Daten und kann Verbindungsmetadaten wie IP-Adresse, Zeitpunkt und Datenmenge sehen. Die öffentlichen Dienste können ausfallen. Sie sind für private Freizeitrunden mit unvertraulichen Spielnamen vorgesehen.
+- Im Relay-Modus wird das mitgelieferte iroh-Modul geladen. Der öffentliche [n0-Relay-Dienst](https://docs.iroh.computer/concepts/security-privacy) vermittelt verschlüsselte Daten und kann Verbindungsmetadaten wie IP-Adresse, Zeitpunkt und Datenmenge sehen. Die öffentlichen Dienste können ausfallen. Sie sind für private Freizeitrunden mit unvertraulichen Spielnamen vorgesehen.
 - Die Mitspielenden sehen Namen, Zugrecht, Spielzüge, gegebenenfalls Bedenkzeiten und Ergebnisse. Das Spiel benötigt weder Mikrofon noch Kamera. Das Einlesen eines QR-Codes geschieht auf dem Gerät des Gasts.
 - Der lokale Browser-Test eröffnet zwei WebRTC-Endpunkte ohne externe ICE-Server, prüft die Mattmöglichkeit in einer Teststellung für beide Seiten, lädt das integrierte Relay-Modul und prüft das Zeichnen des Bretts. Ein ausbleibender lokaler Test schließt Verbindungen mit einer anderen Browser-Engine nicht aus.
 
@@ -47,3 +47,17 @@ Grundlagen sind die [FIDE-Regeln für Online-Schach, insbesondere Artikel 3, 4, 
 Mit [WebMCP](https://webmachinelearning.github.io/webmcp/) können kompatible Browser einer Assistenz gezielt benannte Werkzeuge anbieten. Schachsalon registriert ausschließlich `get_game_status` ohne Parameter. Das Werkzeug gibt Spielname, Phase, Platzanzahl, belegte Plätze und die Seite am Zug aus. Es liefert keine Spielnamen von Personen, keine Einladung und keine Brettdaten. Es darf keine Spielzüge auslösen.
 
 Öffne **WebMCP** auf der Startseite. Wenn das Werkzeug dort angemeldet ist, frage deinen passenden Browser-Assistenten beispielsweise „Frage get_game_status ab. Wie viele Plätze sind besetzt und wer ist am Zug?“. Bei Browsern mit einer Vorschau hilft die [Testanleitung von Chrome](https://developer.chrome.com/docs/ai/webmcp?hl=de#local_webmcp).
+
+## Wiederanlauf des Hosts
+
+Der Host sichert den vollständigen Spielstand in `schachsalon-partien-v1`, Objektspeicher `partien`. Eine Transaktion ersetzt genau einen Stand. Die App fordert strikte Dauerhaftigkeit an, sofern der Browser die Option unterstützt. Sie wartet auf den Abschluss der Transaktion, bevor sie die betreffende Revision an die Gäste sendet. Solange die erste Sicherung nicht möglich ist, weist ein sichtbarer Hinweis auf den Betrieb im Arbeitsspeicher hin. Schlägt eine spätere Aktualisierung fehl, wird die Partie unterbrochen und der vorherige Stand bleibt zur Prüfung verfügbar.
+
+Web Locks sperren jede laufende Sicherung für andere Tabs. Ohne diese API gilt ein erneuerter Besitzvermerk mit 30 Sekunden Laufzeit. Beim Schreiben wird der Besitz innerhalb der Transaktion geprüft. Beim Fortsetzen prüft die App Format, Phase, Sitzplatz und Zustand. Eine unlesbare Kopie bleibt zur bewussten Löschung erhalten. Der Host baut neue Verbindungen auf, die ursprünglichen Plätze werden über die Anmeldedaten aus den Gast-Tabs zugeordnet. Die Gäste erhalten weiterhin nur ihre jeweilige Ansicht.
+
+Die Sicherung enthält vertrauliche Raum- und Sitzdaten. Ein Browserprofil ist eine Vertrauensgrenze. WebRTC-Zustand, offene Verbindungen und TURN-Passwörter werden nicht gesichert. Eine Sicherung auf demselben Gerät schützt nur, solange der Browser die Website-Daten behält.
+
+## Lokale Zugkommentare
+
+Die App rekonstruiert die Stellung aus den SAN-Zügen und gleicht Brett, Zugrecht, Rochaderechte und eine legal nutzbare En-passant-Möglichkeit ab. Das [Eröffnungswerkzeug](../tools/openings/build.py) prüft die fünf Originaldateien vor der Umwandlung. Die deutsche Bezeichnung und ein Hinweis auf ein taktisches Motiv entstehen lokal. Die Kommentare sind weder Bestandteil des Netzprotokolls noch der PGN-Datei. Ein Wechsel zu älteren Zügen ändert den Spielstand nicht.
+
+Beim Wiederherstellen rekonstruiert chess.js die Partie und vergleicht die FEN. Die App zählt die bis zur Speicherung bereits verbrauchte Bedenkzeit und die seitdem vergangene reale Zeit einmal. Danach verwendet sie wieder die monotone Zeit des neuen Tabs. Eine Sicherung mit laufender Uhr und einem Sicherungszeitpunkt in der Zukunft wird abgelehnt. Die Berechnung setzt eine korrekte Systemuhr voraus und bietet keinen Schutz vor Manipulation am Host.
