@@ -5,16 +5,16 @@ Zum Spielen reicht die HTML-Datei. Die Tests unten nutzen Node.js 22 oder neuer 
 ## Regeln ohne Browser
 
 ```sh
-node --test tests/rules.cjs
+node --test tests/rules.cjs tests/clock.cjs
 ```
 
-Der Test liest die tatsächlich ausgelieferten Regeln aus der HTML-Datei.
+Die Tests lesen Regeln, Uhr und Mattprüfung direkt aus der HTML-Datei. Geprüft werden unter anderem die erste Gutschrift, ein Zug bei einer Millisekunde Restzeit und genau bei null, Schachmatt, Remis, Rochade, en passant, Umwandlung, tote Stellungen, einseitige Mattmöglichkeit, unplausible Zeitdaten und das erneute Einlesen der PGN.
 
 ## Offline und Mehrspieler mit lokaler Vermittlung
 
 ```sh
 npm install --no-save --package-lock=false playwright
-npx playwright install chromium webkit
+npx playwright install chromium webkit firefox
 node tests/verify.cjs chromium
 node tests/verify.cjs webkit
 node tests/multiplayer.cjs
@@ -26,6 +26,34 @@ Die Installation benötigt ein Netz. Die Bedienproben laufen danach über lokale
 
 Der Test liest die sichtbaren Zugangebote eines Gastes noch im selben Klick aus. Während die Bestätigung aussteht, dürfen keine alten Ziele aktiv sein. Die Zuganzeige nennt die gesendete Aktion und die Spielfläche meldet `aria-busy`. Nach der Bestätigung geht die Partie weiter.
 
+## Schachuhr mit lokaler Vermittlung
+
+```sh
+node tests/timed-ui.cjs chromium
+node tests/timed-ui.cjs webkit
+node tests/timed-ui.cjs firefox
+node tests/multiplayer.cjs --clock
+node tests/multiplayer.cjs --clock --lag --skew
+node tests/multiplayer.cjs --clock --reconnect --skew
+node tests/multiplayer.cjs --clock --away
+node tests/multiplayer.cjs --clock --late
+node tests/multiplayer.cjs --clock --bare
+```
+
+`timed-ui.cjs` bedient die Uhr bei 1360, 390 und 320 Pixeln. Chromium und WebKit simulieren Touch in den beiden schmalen Profilen. Firefox verwendet Mausklicks. Die Tests wechseln alle Vorgaben durch, prüfen eigene Eingaben, tatsächliche Züge, die Umwandlung, die Revanche, Computerzüge und das Abschalten der Uhr. Eine simulierte Verzögerung prüft die Entscheidung trotz verspätetem Timer. Zwei weitere Profile blenden jeweils WebAssembly oder Gzip-Unterstützung aus und spielen anschließend ohne Uhr.
+
+`tests/timed-room.cjs` wird vom Mehrspielertest mit `--clock` eingebunden. Zwei getrennte Browserkontexte prüfen die Bestätigung vor dem Start, die laufende Seite, Zeitstände, Remisangebote und die tatsächlich heruntergeladenen PGN-Dateien. Die stehenden Uhren müssen exakt übereinstimmen. Für zwei zeitversetzte Ablesungen der laufenden Uhr toleriert der Test bis zu 200 ms einschließlich Anzeigeintervall und Testlaufzeit. Das ist keine Gutschrift für Züge.
+
+| Schalter | Zusätzliche Probe |
+| --- | --- |
+| `--preset` | Vorgabe 3 + 2, Rochade, Aufgabe und Abgleich der sieben PGN-Zeiten mit den Uhren. Bei gemeinsamer Systemuhr vergleicht der Test die ersten drei sichtbaren Sekundenwechsel in beiden Browsern. |
+| `--lag` | Der Test hält Pakete pro Richtung 90 ms zurück. |
+| `--skew` | Beim Gast weichen die Systemzeit um zwei Tage und der Ursprung der Zeitmessung um vier Stunden ab. |
+| `--reconnect` | Der Gast lädt den Tab neu und kehrt bei laufender Uhr zurück. Nach dem vereinbarten Remis folgt eine Revanche. |
+| `--away` | Der Gast kehrt erst nach Zeitablauf zurück und erhält das Ergebnis. |
+| `--late` | Der erste Gastzug trifft nach 6,2 Sekunden bei 5 Sekunden Bedenkzeit ein und darf weder auf dem Brett noch im Export stehen. |
+| `--bare` | Nach 32 Halbzügen samt Umwandlung hat Schwarz nur noch den König. Weiß überschreitet die Zeit. Beide sehen Remis. Die geöffnete Zugliste wird während gegnerischer Züge geprüft. |
+
 ## Optional mit externem Verbindungsdienst
 
 Nur mit einer Verbindung zum Internet und neutralen Testnamen ausführen. Die folgenden Tests verwenden erst einen gemeinsamen WebRTC-Raum, dann einen separaten Relay-Raum mit WebKit.
@@ -33,10 +61,28 @@ Nur mit einer Verbindung zum Internet und neutralen Testnamen ausführen. Die fo
 ```sh
 node tests/multiplayer.cjs --direct
 node tests/multiplayer.cjs --relay --webkit
+node tests/multiplayer.cjs --clock --preset --direct
+node tests/multiplayer.cjs --clock --direct --mixed
+node tests/multiplayer.cjs --clock --direct --mixed --webkit
+node tests/multiplayer.cjs --clock --relay --webkit
+node tests/multiplayer.cjs --clock --reconnect --direct
+node tests/multiplayer.cjs --clock --bare --relay --webkit
 ```
 
-Mit der zusätzlichen Option `--pages` wird bei jedem Aufruf die öffentliche Spielseite geladen und mit dem lokalen HTML verglichen. Dazu muss dieselbe Version bereits veröffentlicht sein. Der Test erzeugt flüchtige Räume. Er prüft mehrere Browserkontexte auf demselben Rechner. Andere Netze und echte Mobilgeräte erfordern eigene Proben.
+`--mixed` nutzt für den Gast die jeweils andere Browser-Engine. `--lag` und `--late` sind ausschließlich für die lokale Vermittlung vorgesehen. Mit der zusätzlichen Option `--pages` wird bei jedem Aufruf die öffentliche Spielseite geladen und mit dem lokalen HTML verglichen. Dazu muss dieselbe Version bereits veröffentlicht sein. Der Test erzeugt flüchtige Räume. Er prüft mehrere Browserkontexte auf demselben Rechner. Andere Netze und echte Mobilgeräte erfordern eigene Proben.
 
 ## Zu zweit an verschiedenen Orten
 
-Öffnet den veröffentlichten Link auf verschiedenen Geräten. Verwendet möglichst WLAN und Mobilfunk. Teilt die Einladung privat. Vergleicht nach jeder Aktion den Spielverlauf. Lasst einen Gast kurz aussteigen und im selben Tab wieder beitreten. Prüft Pause, Platzzuordnung und das Ende durch den Host. Falls „Direkt“ nicht zustande kommt, wiederholt die Probe mit einem neuen Relay-Raum.
+Öffnet den veröffentlichten Link auf verschiedenen Geräten. Verwendet möglichst WLAN und Mobilfunk. Teilt die Einladung privat. Vergleicht nach jeder Aktion den Spielverlauf. Lasst einen Gast kurz aussteigen und im selben Tab wieder beitreten. Prüft bei ausgeschalteter Uhr die Pause und bei eingeschalteter Uhr die fortlaufende Zeit. Vergleicht nach Rückkehr die Platzzuordnung und die exportierten Zugzeiten. Schließt den Raum vom Host aus. Falls „Direkt“ nicht zustande kommt, wiederholt die Probe mit einem neuen Relay-Raum.
+
+## Lokale Mattprüfung neu bauen
+
+Nur für Änderungen an der eingebetteten Mattprüfung werden Python ab 3.11 und eine Rust-Installation mit Cargo und rustup benötigt. Zum Spielen ist dieser Schritt überflüssig.
+
+```sh
+rustup target add wasm32-unknown-unknown
+python3 tools/mate/embed.py
+node --test tests/clock.cjs
+```
+
+Das Skript baut mit `tools/mate/Cargo.lock` in einem temporären Verzeichnis und ersetzt den komprimierten Block `mate-wasm` in `index.html`. Es gibt die SHA-256-Prüfsumme des unkomprimierten Moduls aus. Beim ersten Build werden die Rust-Abhängigkeiten geladen. Bei Änderungen der Abhängigkeiten auch die Lizenzhinweise in `THIRD_PARTY.txt` und im HTML aktualisieren.
