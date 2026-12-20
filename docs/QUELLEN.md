@@ -6,6 +6,14 @@ Die Schaltfläche **Quellen & Lizenzen** öffnet die Hinweise direkt in der HTML
 
 Für den eigenen Spielcode und die eigens erstellte Gestaltung wird hier keine neue Lizenz erteilt. Die folgenden Bedingungen beziehen sich jeweils auf die bezeichnete Komponente. Das Spielbild steckt in der HTML-Datei. Das Vorschaubild zum Teilen liegt separat im Repository.
 
+Startanimation und Spielklänge sind eigene Arbeiten. Die Grafik entsteht mit Canvas 2D, die Klänge mit Web Audio. Dafür sind keine fremden Tonaufnahmen, Musikstücke oder Animationsbibliotheken eingebunden.
+
+## Schachengine
+
+- [Stockfish 19](https://github.com/official-stockfish/Stockfish/tree/sf_19) von Tord Romstad, Marco Costalba, Joona Kiiski, Gary Linscott und weiteren Mitwirkenden. [GNU GPL Version 3](stockfish/COPYING.txt).
+- [Stockfish.js 19.0.2](https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2) von Nathan Rugg, © 2026 Chess.com, LLC. Der Schachsalon enthält `stockfish-19-lite-single.js` und `stockfish-19-lite-single.wasm` mit dem kleinen Bewertungsnetz `nn-61e7af4bb97d.nnue` von [Chris Bao (sscg13)](https://github.com/sscg13/Stockfish/tree/sf19-1mb). Beide Programmdateien entsprechen unverändert dem Release.
+- [Quellpaket einschließlich NNUE-Netz](stockfish/stockfish-19-lite-source.tar.gz), [Lader des Workers](stockfish/loader.js), [Bauanleitung und Prüfsummen](stockfish/README.md). Der Lader ist eine eigene Ergänzung unter GPL-3.0-only. Für die Hilfsprogramme im Quellpaket außerhalb der Engine gilt die dort dokumentierte MIT-Lizenz. Die Lizenz der Schachengine bleibt vom übrigen Quellenverzeichnis unberührt.
+
 ## Enthaltene Quellen
 
 | Quelle | Lizenz | Verwendung |
@@ -54,6 +62,9 @@ Technische und fachliche Referenzen. Die Links führen zu den jeweiligen Herausg
 - [Narrenmatt](https://www.chess.com/de/terms/narrenmatt)
 - [Fegatello-Variante](https://de.wikipedia.org/wiki/Fegatello-Variante)
 - [WebMCP · Entwurf](https://webmachinelearning.github.io/webmcp/)
+
+- [Web Audio API](https://www.w3.org/TR/webaudio/)
+- [Canvas 2D](https://html.spec.whatwg.org/multipage/canvas.html)
 
 ## Entwicklung und Nachprüfung
 

@@ -34,6 +34,23 @@ Die Mattprüfung nutzt [CHA-Solver](https://github.com/miguel-ambrona/chasolver)
 
 Grundlagen sind die [FIDE-Regeln für Online-Schach, insbesondere Artikel 3, 4, 5 und 11.4](https://handbook.fide.com/chapter/OnlineChessRegulations) und das [FIDE-Schiedsrichterhandbuch zum ersten Fischer-Zuschlag, Abschnitt 6.3.2](https://arbiters.fide.com/wp-content/uploads/Publications/Manual/Arbiters_Manual_2025.pdf#page=31). Die Zeitwahl umfasst eine Periode mit optionalem Fischer-Zuschlag. Mehrere Turnierperioden oder eine verzögerte Zeitmessung sind nicht vorgesehen.
 
+## Lokaler Computergegner
+
+Nur der Modus **Gegen Computer** startet einen UCI-Prozess für die Partie. Ein separater Worker liest die [Einzelthread-Fassung von Stockfish 19 Lite](stockfish/README.md) aus zwei eingebetteten Dateien. Der Lader versorgt den Worker aus dem Arbeitsspeicher. Es gibt keine Anfrage an einen Engine-Dienst und keine Abhängigkeit von `SharedArrayBuffer`. Die Unterstützung für WebAssembly, SIMD und den Browser-Worker wird durch Ausführen der Engine geprüft. Der freiwillige Test im Startmenü verwendet einen eigenen kurzlebigen Worker und die Grundstellung.
+
+Nach der UCI-Kennung prüft die App `readyok`, begrenzt die Hashtabelle auf 8 MiB und übergibt den vollständigen legalen Zugverlauf in Koordinatenschreibweise. Dazu baut sie die Folge aus den gespeicherten SAN-Zügen wieder auf. Nur ein legaler Zug aus `bestmove` für die laufende Partie, Runde und Revision kann übernommen werden. Die Schachuhr prüft den Eingang beim Host. Veraltete Suchergebnisse werden verworfen. Ein Wechsel der Runde oder das Ende der Partie beendet den Worker.
+
+| Stufe | UCI Skill Level | Höchsttiefe | Suchzeit bis zu |
+| --- | ---: | ---: | ---: |
+| Einstieg | 0 | 3 | 180 ms |
+| Geübt | 5 | 7 | 350 ms |
+| Stark | 12 | 13 | 650 ms |
+| Sehr stark | 20 | 28 | 1.100 ms |
+
+Mit Schachuhr wird die angeforderte Suchzeit zusätzlich auf 4,2 Prozent der verbleibenden Bedenkzeit begrenzt, mindestens eine Millisekunde. Die tatsächliche Laufzeit hängt vom Gerät ab. Die Uhr entscheidet auch dann, wenn die Engine verspätet antwortet. Zum Anzeigen der Stufe speichert die App die Auswahl zusammen mit der Partie. Das Fortsetzen nach einem Abbruch lädt die letzte bestätigte Stellung und startet eine eventuell ausstehende Berechnung von vorn.
+
+Bei einem Startfehler, einem Stillstand oder einer ungültigen Antwort wechselt die App erkennbar zum einfachen Gegner. Das gilt bis zum Ende der laufenden Partie. Die PGN-Ausgabe unterscheidet reine Stockfish-Partien, den einfachen Gegner und gemischte Partien. Der Zugkommentar und WebMCP erhalten keinen Suchverlauf, keine Bewertung und keine Zugempfehlung von Stockfish.
+
 ## Was das Gerät verlässt
 
 - Beim Aufruf von GitHub Pages erhält GitHub die übliche Seitenanfrage. Einladungen tragen den Code im URL-Fragment `#raum=`. Er gehört nicht zur HTTP-Anfrage der Seite. Das Teilen der vollständigen Adresse gibt den Code weiter.

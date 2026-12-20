@@ -1,3 +1,13 @@
+Stockfish 19 Lite · Stockfish.js v19.0.2 (single-threaded) · GNU GPL v3
+Stockfish © Tord Romstad, Marco Costalba, Joona Kiiski, Gary Linscott and contributors
+Stockfish.js by Nathan Rugg, © 2026 Chess.com, LLC
+NNUE nn-61e7af4bb97d.nnue by Chris Bao (sscg13)
+https://github.com/official-stockfish/Stockfish/tree/sf_19
+https://github.com/nmrugg/stockfish.js/tree/6ab3d63f7fe06d609b113f1caff2eac039542843
+https://github.com/GodModeAI2025/schachsalon/tree/main/docs/stockfish
+GPL v3 and corresponding source in docs/stockfish including the network.
+The separate worker loader is licensed under GPL v3. No warranty.
+
 @daviroo/iroh-web 0.1.2 · MIT (WASM und Browser-Anbindung)
 https://github.com/daviroo/iroh-web
 
