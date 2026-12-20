@@ -555,7 +555,7 @@ button.square.piece:focus-visible{outline-offset:1px}
   .playarea{gap:10px}
   [data-game=dame] .playarea{gap:15px}
   #turnbar{padding:3px 5px 5px;min-height:0;gap:10px}
-  #turnbar p{font-size:.92rem}
+  #turnbar p{font-size:.92rem;min-height:2lh}
   #rail .person b{font-size:.94rem}
   .turn-dot{width:26px;height:26px;border-width:2px}
   .baropts button{padding-inline:6px;gap:5px}
@@ -1714,7 +1714,12 @@ function dispatch(a){
     if(r.link?.send({op:'act',tag,action:a,round:view.round,rev:view.rev})){
       r.busy=tag;
       r.deadline=setTimeout(()=>{if(room===r&&r.busy===tag)r.link?.close()},9000);
-      if(a.type!=='answer'&&$('#turnbar p'))$('#turnbar p').textContent='Deine Eingabe wird übermittelt …';
+      // Replies to an incoming shot already have their own pending state on both boards.
+      r.waitLabel=a.type==='answer'?'':a.type==='shot'?'Schuss auf '+Rules.coord(a.at):({
+        roll:'Wurf angefragt',fly:'Flug gesendet',move:'Zug gesendet',lock:'Flotte gemeldet',
+        offer:'Remis angefragt',reply:'Antwort gesendet',resign:'Aufgabe gesendet',again:'Revanche angefragt'
+      })[a.type];
+      if(r.waitLabel)render('sending');
     }
     return;
   }
@@ -1997,6 +2002,15 @@ function resetBoard(){
 function render(reason='sync'){
   const active=document.activeElement,wasInPlay=$('#match').contains(active);
   const old=wasInPlay?{id:active.dataset.cell,cmd:active.dataset.do,key:active.dataset.key}:null;
+  // The pending view replaces the roll buttons. Restore their logical successor
+  // only if the player has not moved keyboard focus while waiting.
+  if(orbit&&room){
+    if(reason==='sending'&&['roll','fly'].includes(old?.cmd))room.returnTo=old.cmd;
+    if(room.returnTo&&!room.busy){
+      if(active===$('#turnbar'))old.cmd=room.returnTo;
+      room.returnTo=null;
+    }
+  }
   const menu=!room,waiting=room&&(!view||view.phase==='lobby'),pass=room?.pass;
   const activeMatch=!!room&&!waiting&&!pass;
   document.body.className=menu?'welcome':waiting?'waiting':pass?'handover':'playing';
@@ -2027,9 +2041,11 @@ function render(reason='sync'){
   $('#pass').replaceChildren();
   const s=view.s,id=mySeat(),online=complete(view)&&!room.lost;
   if(!s)return;
-  const end=s.end;
-  const title=end?resultTitle():!online?'Spiel pausiert':s.draw!=null?'Remis angeboten':Game.title(s,id);
+  const end=s.end,sending=room.busy&&room.waitLabel;
+  const title=end?resultTitle():!online?'Spiel pausiert':
+    sending||(s.draw!=null?'Remis angeboten':Game.title(s,id));
   const sub=end?end.reason:!online?'Die Plätze bleiben reserviert. Prüfe die Verbindung bei der Spielerliste.':
+    sending?'Warte auf die Bestätigung des Hosts.':
     s.draw!=null?(s.draw===id?'Die Antwort steht noch aus.':view.players[s.draw].name+' bietet ein Remis an.'):Game.hint(s,id);
   const mark=sea&&!s.ready.every(Boolean)?id:s.turn;
   $('#turnbar').innerHTML=`<div class="turn-dot" style="--shade:${palette[mark][0]}">${end?icon('flag'):''}</div><div><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>`;
@@ -2040,6 +2056,7 @@ function render(reason='sync'){
   $('#quick').innerHTML=Game.quick(s,id);
   clearDrag();
   const board=Game.board(s,id);
+  $('#fields').setAttribute('aria-busy',String(!!(room.busy||s.pending)));
   $('#fields').innerHTML=board;
   const cells=$$('#fields [data-cell]');
   let current=cells.find(c=>c.dataset.cell===focusCell)||cells.find(c=>c.classList.contains('can'))||cells[0];
@@ -2049,6 +2066,11 @@ function render(reason='sync'){
   if(stamp!==previousKey&&previousKey&&!matchMedia('(prefers-reduced-motion: reduce)').matches)Game.animate?.(s,id);
   previousKey=stamp;
   paintRail(s,id,online);
+  if(room.busy){
+    for(const el of $$('#match [data-do]')){
+      if(['again','resign','drawYes','drawNo','offer','random','rotate','selectship'].includes(el.dataset.do))el.disabled=true;
+    }
+  }
   Surface.show(true);
   if(wasInPlay&&!$('#sheet').open){
     let el;
@@ -2084,7 +2106,7 @@ function paintRail(s,id,connected){
   if(!connected)action=`<div class="offline-box stack"><p class="error" id="network">${esc(r.notice||'Verbindung unterbrochen. Der Tisch wartet auf die Rückkehr.')}</p>${r.mode==='host'?button('restart','Zurück in den Warteraum','players'):button('retry','Erneut verbinden','rotate','',r.again?'':'hidden')}</div>`;
   else if(finished)action=rematchButton();
   else if(s.draw!=null)action=s.draw===id?'<p class="muted">Angebot übermittelt</p>':`<div class="row">${button('drawYes','Annehmen','check','primary')}${button('drawNo','Weiterspielen')}</div>`;
-  else if((chess||dame)&&net&&s.turn===id&&(chess||s.chain<0))action=button('offer','Remis anbieten');
+  else if((chess||dame)&&net&&!room.busy&&s.turn===id&&(chess||s.chain<0))action=button('offer','Remis anbieten');
   const log=s.moves.map((a,i)=>{
     const by=orbit?a.i:i%2;
     return `<li><span>${esc(Rules.labels[by])}</span><strong>${esc(orbit?a.text:a)}</strong></li>`;
@@ -2156,7 +2178,9 @@ fields.addEventListener('keydown',e=>{
 fields.addEventListener('click',e=>{
   const el=e.target.closest('[data-cell]');
   if(!el||e.detail&&performance.now()<suppressUntil)return;
-  focusHere(el);Game.tap(el.dataset.cell);
+  focusHere(el);
+  if(room?.busy)return message('Deine Eingabe wird noch bestätigt.');
+  Game.tap(el.dataset.cell);
 });
 fields.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-cell]');
@@ -2254,7 +2278,7 @@ const Game=(()=>{
       const i=rev?63-p:p,cell=cells[i];
       const side=!cell?-1:chess?Number(cell.color==='b'):Rules.side(cell);
       const what=!cell?'leer':(Rules.labels[side]+' '+(chess?Rules.names[cell.type]:Math.abs(cell)===2?'Dame':'Stein'));
-      const can=targets.find(a=>a.to===i),danger=chess&&s.check&&cell?.type==='k'&&side===s.turn;
+      const can=isTurn()&&targets.find(a=>a.to===i),danger=chess&&s.check&&cell?.type==='k'&&side===s.turn;
       const forced=jumps.some(a=>a.from===i);
       const drag=side===s.turn&&isTurn()&&(!jumps.length||forced);
       const label=Rules.algebra(i)+' · '+what+(forced?' · Schlagpflicht':'')+
