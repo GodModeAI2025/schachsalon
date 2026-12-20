@@ -92,6 +92,21 @@ async function run(browser){
   await button(host,'start');
   await Promise.all(table.map(pg=>pg.waitForSelector('#fields [data-cell]')));
   const guest=table[1];
+  // Inspect the guest's view in this same click, before a network reply can arrive.
+  for(const pg of table.slice(1))await pg.evaluate(()=>{
+    window.turnChecks=[];
+    window.addEventListener('click',event=>{
+      const button=event.target.closest('button');
+      if(!button?.matches('.square.aim,.square.can,.dice.roll,.fly'))return;
+      const label=button.matches('.aim')?'Schuss':button.matches('.dice')?'Wurf':button.matches('.fly')?'Flug':'Zug';
+      window.addEventListener('click',()=>{
+        const fields=document.querySelector('#fields');
+        const status=document.querySelector('#turnbar h2').textContent;
+        const offers=document.querySelectorAll('#fields .aim,#fields .can,#fields .dice.roll,#quick .fly,#quick .rollButton').length;
+        window.turnChecks.push({label,offers,busy:fields.getAttribute('aria-busy'),status});
+      },{once:true});
+    },true);
+  });
   await button(host,'offer');await button(guest,'drawNo');
   await all('#turnbar','am Zug');
   for(const [side,a,b,move] of [[0,53,45,'f3'],[1,12,28,'e5'],[0,54,38,'g4'],[1,3,39,'Qh4#']]){
@@ -105,11 +120,23 @@ async function run(browser){
   await confirm(host,'.bigresult','Bea gewinnt');
   await Promise.all(table.map(pg=>button(pg,'again','#sheet')));
   await all('.round','Runde 2');
+  const guestActions=[];
+  for(const pg of table.slice(1)){
+    const checks=await pg.evaluate(()=>window.turnChecks);
+    assert(checks.length>0,'Ein Gast hat keinen Zug ausgeführt.');
+    for(const step of checks){
+      assert.equal(step.offers,0,JSON.stringify(step));
+      assert.equal(step.busy,'true',JSON.stringify(step));
+      assert.ok(step.status.startsWith(step.label),JSON.stringify(step));
+    }
+    guestActions.push(checks.length);
+  }
+  await Promise.all(table.map(pg=>pg.waitForSelector('#fields:not([aria-busy="true"])')));
   await host.click('#leave');await button(host,'confirm');
   await Promise.all(table.map(pg=>pg.waitForSelector('#homeView')));
   assert.deepEqual(errors,[]);
   if(!external&&!pages)assert.deepEqual(attempts,[]);
-  console.log(JSON.stringify({slug,sha256,engine:engine.name(),version:browser.version(),seats,source:pages?'Pages':'file',connection:relay?'Relay':external?'WebRTC':'WebRTC / local signaling',errors}));
+  console.log(JSON.stringify({slug,sha256,guestActions,engine:engine.name(),version:browser.version(),seats,source:pages?'Pages':'file',connection:relay?'Relay':external?'WebRTC':'WebRTC / local signaling',errors}));
 }
 (async()=>{
   const browser=await engine.launch(engine===chromium&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});

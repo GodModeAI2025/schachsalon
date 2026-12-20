@@ -24,6 +24,8 @@ Die Installation benötigt ein Netz. Die Bedienproben laufen danach über lokale
 
 `multiplayer.cjs` öffnet zwei getrennte Browserkontexte. Der Standardlauf ersetzt die externe Vermittlung durch einen lokalen Nachrichtenaustausch im Testprozess und lässt die externen ICE-Server weg. Die eigentlichen Spielaktionen nehmen den echten WebRTC-Datenkanal. Es folgen ein abgelehntes Remis, ein Matt und eine Revanche.
 
+Der Test liest die sichtbaren Zugangebote eines Gastes noch im selben Klick aus. Während die Bestätigung aussteht, dürfen keine alten Ziele aktiv sein. Die Zuganzeige nennt die gesendete Aktion und die Spielfläche meldet `aria-busy`. Nach der Bestätigung geht die Partie weiter.
+
 ## Optional mit externem Verbindungsdienst
 
 Nur mit einer Verbindung zum Internet und neutralen Testnamen ausführen. Die folgenden Tests verwenden erst einen gemeinsamen WebRTC-Raum, dann einen separaten Relay-Raum mit WebKit.
