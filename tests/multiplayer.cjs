@@ -141,6 +141,10 @@ async function run(browser){
   await button(host,'start');
   await Promise.all(table.map(pg=>pg.waitForSelector('#fields [data-cell]')));
   const guest=table[1];
+  const seatEngines=table.map(p=>p.context().browser().browserType().name());
+  assert.equal(seatEngines.length,seats);
+  for(const name of seatEngines.slice(1))assert.equal(name!==seatEngines[0],flags.has('--mixed'));
+  console.log(JSON.stringify({seatEngines,guestRelease:(guestBrowser||browser).version()}));
   if(flags.has('--recover')){
     const proof=await require('./recovery.cjs').exercise({table,cell,button,confirm,all,host,guest,flags,relay,code,url,slug,kind,engine,bytes});
     assert.deepEqual(errors,[]);

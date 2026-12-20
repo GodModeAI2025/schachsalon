@@ -79,6 +79,7 @@ async function view(browser, width, colorScheme) {
     const value = norm(await pre.textContent());
     if (name === 'third-party' || name === 'sourceMIT') assert.equal(sha(value), sha(read(licenseFile)));
     if (name === 'sourceRelay') assert.equal(sha(value),sha(read('docs/RELAY-NOTICES.txt')));
+    if (name === 'stockfish-gpl') assert.equal(sha(value),sha(read('docs/stockfish/COPYING.txt')));
     if (name === 'sourceNoble') assert.equal(sha(value),sha(read('docs/NOBLE-LIZENZEN.txt')));
     if (name === 'pdfLicense' || name === 'sourceICC') assert(read('docs/PDF-LIZENZEN.txt').includes(value));
     if (name === 'sourceLame') assert(value.includes(read('docs/lamejs/LGPL-3.0-only.txt')));
@@ -89,6 +90,8 @@ async function view(browser, width, colorScheme) {
     assert.equal(await pre.isVisible(), false);
     viewed.push({ name, sha256:sha(value) });
   }
+  assert(viewed.some(entry => entry.name === 'stockfish-gpl'));
+  assert(a.some(([u]) => u === base + '/raw/refs/heads/main/docs/stockfish/stockfish-19-lite-source.tar.gz'));
   assert(viewed.length > 0);
   await page.keyboard.press('Escape');
   await box.waitFor({state:'hidden'});

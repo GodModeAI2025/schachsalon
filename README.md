@@ -1,10 +1,26 @@
 # Schachsalon
 
-Spielt zu zweit mit oder ohne Schachuhr. Entdeckt die Eröffnungen und spielt die Ideen hinter euren Zügen nach.
+Spiele gegen Stockfish 19 Lite oder zu zweit am selben Brett und online. Nutze auf Wunsch die Schachuhr und entdecke die Ideen hinter den Zügen.
 
-**[Jetzt im Browser spielen](https://godmodeai2025.github.io/schachsalon/)** · Für zwei Personen einschließlich Host
+**[Jetzt im Browser spielen](https://godmodeai2025.github.io/schachsalon/)** · Allein oder zu zweit
 
 [![Titelbild von Schachsalon](vorschau.jpg)](https://godmodeai2025.github.io/schachsalon/)
+
+## Gegen Stockfish spielen
+
+1. Wähle **Gegen Computer**. Du spielst Weiß. **Stockfish 19 Lite** spielt Schwarz. Auf dem Handy steht **Spielstärke** unter dem Brett.
+2. Wähle **Einstieg**, **Geübt**, **Stark** oder **Sehr stark**. Zu Beginn ist *Geübt* eingestellt. Du darfst vor jedem eigenen Zug wechseln. Die Stufen entsprechen keinen festen Elo-Zahlen.
+3. Wenn du mit Zeit spielen möchtest, stelle die **Schachuhr** vor dem Start oder vor dem ersten Zug am Brett ein. Sie läuft auch beim Ändern der Stufe weiter.
+
+Die kleinere WebAssembly-Fassung rechnet lokal. Nach dem Speichern der HTML-Datei kannst du ohne Internet spielen. **Browser testen** prüft im Menü, ob die Engine einen legalen Zug berechnen kann. Falls sie ausfällt, zeigt der Schachsalon **Ersatz aktiv** und spielt mit dem einfachen Gegner weiter. Bei der nächsten Partie versucht er es wieder mit Stockfish. In Partien zwischen Menschen bleibt die Engine aus.
+
+**PGN speichern** nennt Stockfish als Gegner, wenn die Engine alle schwarzen Züge ausgeführt hat. Bei einem Wechsel des Gegners während der Partie bleibt der Eintrag *Computer*. Den [Quellcode mit Bewertungsnetz, die Lizenz und die Bauanleitung](docs/stockfish/README.md) findest du im Projekt. Die Engine steht unter der GNU GPL Version 3.
+
+## Ton und Bewegung
+
+Holz und Filz begleiten die Figuren. Ein Schlag, die Rochade, eine Umwandlung und ein Schachgebot haben eigene Klänge. Im Startbild schwebt Staub im Sonnenlicht.
+
+Der Lautsprecher im Spielmenü schaltet den Ton in diesem Tab ein und aus. Zu Beginn ist er aus. Mit dem Pausensymbol hältst du die Hintergrundanimation an. Bei aktivierter Systemeinstellung „Bewegung reduzieren“ bleibt das Startbild ruhig.
 
 ## Einen Raum eröffnen
 

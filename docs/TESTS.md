@@ -2,6 +2,23 @@
 
 Zum Spielen reicht die HTML-Datei. Die Tests unten nutzen Node.js 22 oder neuer und für Browserläufe Playwright. Führe sie im Projektordner aus.
 
+## Stockfish im Browser
+
+```sh
+python3 tools/stockfish.py --check
+node tests/stockfish.cjs chromium
+node tests/stockfish.cjs webkit
+node tests/stockfish.cjs firefox
+```
+
+Mit `--pages` hinter dem Browsernamen läuft dasselbe Programm auf der veröffentlichten Seite. Es vergleicht die geladene Datei mit `index.html`. Lokal arbeitet der Test ohne Netz. Firefox liefert beim Dateistart keine HTTP-Antwort. Dort prüft der Test zusätzlich zur lokalen Datei die eingebetteten Engine-Daten.
+
+Die Tests beobachten die echte Kommunikation des Workers. Sie prüfen den lokalen Browser-Test, das Spiel ohne Engine zu zweit, die UCI-Kennung, alle vier Stufen bei 320 und 1.290 Pixeln, legale Antworten und Uhrgrenzen. Die heruntergeladene PGN wird erneut eingelesen. Stellung und Gegner müssen mit der gesicherten Partie übereinstimmen. Eine Revanche verwendet einen neuen Worker und eine eigene Zugliste.
+
+Getrennte Testprofile blockieren den Worker, liefern einen illegalen Zug, halten die Suchanfrage zurück oder stören erst die zweite Antwort. Diese Proben prüfen den sichtbaren Ersatzgegner, die Beschriftung gemischter Partien und das Verlassen während der Suche. Eine weitere Probe unterbricht einen ausstehenden Computerzug mit `Page.crash` in Chromium oder durch Schließen des Tabs in WebKit und Firefox. Nach dem Fortsetzen muss die richtige Stufe genau einmal auf den letzten Zug antworten. Die Versuche messen weder eine Elo-Zahl noch das Verhalten auf echten Mobilgeräten.
+
+[Anleitung zum Nachbau der Engine](stockfish/README.md)
+
 ## Regeln ohne Browser
 
 ```sh
@@ -130,3 +147,18 @@ Die beiden folgenden Läufe öffnen die Offline-Ansicht mit Touch beziehungsweis
 node tests/licenses.cjs chromium
 node tests/licenses.cjs webkit
 ```
+
+## Startbild und Klänge
+
+Diese Programme akzeptieren zusätzlich `--pages` für die veröffentlichte Fassung. Sie vergleichen die HTML-Datei vor dem Test mit dem lokalen Stand.
+
+```sh
+node tests/welcome.cjs chromium
+node tests/welcome.cjs webkit
+node tests/sound.cjs chromium
+node tests/sound.cjs webkit
+```
+
+Der Startbildtest misst veränderte Bildpunkte, Tab- und Touchbedienung sowie das Anhalten in Dialogen, im Spiel und bei Bewegungsreduktion. Der Klangtest prüft alle erzeugten Stereopuffer, misst das Signal bei echten Spielaktionen vor der Audioausgabe und prüft das Stummschalten. Physische Lautsprecher sind damit nicht geprüft.
+
+`node tests/multiplayer.cjs --mixed` spielt mit Chromium als Host und WebKit als Gast. Die umgekehrte Rollenverteilung erfordert zusätzlich `--webkit`. Der Test vergleicht die tatsächlich verwendeten Browser. Ohne `--direct` oder `--relay` bleibt die Vermittlung lokal.

@@ -203,10 +203,13 @@ module.exports=async({table,open,button,cell,all,confirm,flags,host,browser,rela
   assert.equal(await guest.locator('[data-do=drawYes]').count(),0);
   // Clocks remain visible in both move lists and the authoritative result closes those dialogs.
   await Promise.all(table.map(pg=>button(pg,'history')));
-  const shown=await Promise.all(table.map(pg=>pg.locator('.scoreTable tbody tr').allInnerTexts()));
+  // Compare each cell and its lines, independent of engine-specific tab separators between cells.
+  const rowsOf=(pg,selector)=>pg.locator(selector).evaluateAll(rows=>
+    rows.map(row=>Array.from(row.cells,cell=>cell.innerText.trim())));
+  const shown=await Promise.all(table.map(pg=>rowsOf(pg,'.scoreTable tbody tr')));
   assert.equal(shown[0].length,2);assert.deepEqual(shown[0],shown[1]);
   await Promise.all(table.map(pg=>pg.click('.scoreDetail summary')));
-  const logs=await Promise.all(table.map(pg=>pg.locator('.clockLog tbody tr').allInnerTexts()));
+  const logs=await Promise.all(table.map(pg=>rowsOf(pg,'.clockLog tbody tr')));
   assert.equal(logs[0].length,4);assert.deepEqual(logs[0],logs[1]);
   if(preset){
     await Promise.all(table.map(pg=>pg.keyboard.press('Escape')));
