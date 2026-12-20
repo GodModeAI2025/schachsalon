@@ -15,16 +15,22 @@ const origin='https://godmodeai2025.github.io/'+slug+'/';
 const url=pages?origin:pathToFileURL(file).href;
 const sha256=require('node:crypto').createHash('sha256').update(bytes).digest('hex');
 const engine=flags.has('--webkit')?webkit:chromium;
+let guestBrowser;
+if(external&&(flags.has('--lag')||flags.has('--late')))throw Error('Timing simulations require local signaling.');
 const seats=kind==='orbit'?4:2;
 const broker=new Map();
 const errors=[],attempts=[];
 const locator=(pg,s)=>pg.locator(s).first();
 const button=(pg,k,parent='')=>locator(pg,parent+' [data-do="'+k+'"]').click();
 const cell=(pg,i)=>pg.click('#fields [data-cell="'+i+'"]');
-const confirm=(pg,selector,part)=>pg.waitForFunction(([s,text])=>document.querySelector(s)?.textContent.includes(text),[selector,part]);
+const confirm=async(pg,selector,part)=>{
+  try{await pg.waitForFunction(([s,text])=>document.querySelector(s)?.textContent.includes(text),[selector,part])}
+  catch{throw Error('Fehlender Testtext '+part+' in '+selector)}
+};
 const table=[];
 const all=(selector,text)=>Promise.all(table.map(pg=>confirm(pg,selector,text)));
 async function open(browser,seat){
+  if(seat>0&&guestBrowser)browser=guestBrowser;
   const ctx=await browser.newContext({viewport:seat%2?{width:390,height:844}:{width:1280,height:890},isMobile:!!(seat%2),hasTouch:!!(seat%2),reducedMotion:'reduce'});
   if(!external){
     await ctx.routeWebSocket(/^wss:\/\/0\.peerjs\.com\//,ws=>{
@@ -46,6 +52,34 @@ async function open(browser,seat){
       };
     });
   }
+  if(flags.has('--skew')&&seat===1){
+    // Offset both the guest's wall clock and its time origin. Only the host can award a result.
+    await ctx.addInitScript(()=>{
+      const RealDate=Date,base=performance.now.bind(performance);
+      globalThis.Date=class extends RealDate{
+        constructor(...args){if(args.length)super(...args);else super(RealDate.now()+172800000)}
+        static now(){return RealDate.now()+172800000}
+      };
+      performance.now=()=>base()+14400000;
+    });
+  }
+  if(!external&&(flags.has('--lag')||flags.has('--late'))){
+    await ctx.addInitScript(({lag,late})=>{
+      const send=RTCDataChannel.prototype.send;
+      RTCDataChannel.prototype.send=function(data){
+        const msg=JSON.parse(data);
+        if(late&&msg.op==='act'&&msg.action?.type==='move'){
+          window.lateMoveHeld=true;
+          setTimeout(()=>{
+            if(this.readyState==='open')send.call(this,data);
+            window.lateMoveReleased=true;
+          },6200);
+        }else if(lag){
+          setTimeout(()=>{if(this.readyState==='open')send.call(this,data)},90);
+        }else send.call(this,data);
+      };
+    },{lag:flags.has('--lag'),late:flags.has('--late')&&seat===1});
+  }
   const pg=await ctx.newPage();
   pg.setDefaultTimeout(25000);
   pg.on('pageerror',err=>errors.push(err.message));
@@ -64,6 +98,16 @@ async function run(browser){
   table.push(host);
   await host.click('#host');
   await host.fill('#nickname','Alex');
+  if(flags.has('--clock')){
+    const exercise=require('./timed-room.cjs');
+    const proof=await exercise({table,open,button,cell,all,confirm,flags,host,browser,relay});
+    assert.deepEqual(errors,[]);
+    if(!external&&!pages)assert.deepEqual(attempts,[]);
+    console.log(JSON.stringify({slug,sha256,engine:engine.name(),version:browser.version(),guestEngine:(guestBrowser||browser).browserType().name(),
+      guestVersion:(guestBrowser||browser).version(),flags:[...flags],source:pages?'Pages':'file',
+      connection:relay?'Relay':external?'WebRTC':'WebRTC / local signaling',proof,errors}));
+    return;
+  }
   if(relay)await host.check('input[value=relay]');
   await host.click('#entry button[type=submit]');
   await host.waitForSelector('#roomCode');
@@ -140,7 +184,11 @@ async function run(browser){
 }
 (async()=>{
   const browser=await engine.launch(engine===chromium&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
-  try{await run(browser)}finally{await browser.close()}
+  try{
+    if(flags.has('--mixed'))guestBrowser=engine===chromium?await webkit.launch():
+      await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
+    await run(browser);
+  }finally{await guestBrowser?.close();await browser.close()}
 })().catch(err=>{
   // Do not write live room codes to logs.
   console.error(String(err.message).replace(/(?:OR|DD|NM|SC)-[a-z0-9-]+/ig,'[Raum]'));

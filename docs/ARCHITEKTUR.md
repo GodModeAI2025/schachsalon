@@ -6,17 +6,41 @@ Die spielbare Datei ist `index.html`. Sie lädt keine Bibliotheken, Schriften od
 
 Ein Host hält den verbindlichen Spielstand in seinem Tab. Gäste schicken einzelne Aktionen mit Runde und Versionsnummer. Der Host prüft Sitzplatz und Zugrecht und sendet den bestätigten Stand zurück. Eine lokale Kennung im Sitzungsspeicher erlaubt dem gleichen Tab die Rückkehr, sofern der Browser Sitzungsspeicher zulässt. Ein neuer Tab oder ein anderes Geräteprofil hat diese Kennung üblicherweise nicht. In einem laufenden Spiel kann niemand einen zusätzlichen Platz einnehmen.
 
-Der Host prüft jeden Zug auf Grundlage der aktuellen FEN-Stellung mit [chess.js](https://github.com/jhlywa/chess.js). Die Zugliste enthält SAN. Der Export baut die Partie aus den bestätigten Zügen auf. Dreifache Wiederholung und die 50-Züge-Regel führen in dieser Freizeitvariante automatisch zum Remis. Es gibt keine Schachuhr und keine Wertungszahl.
+Der Host prüft jeden Zug auf Grundlage der aktuellen FEN-Stellung mit [chess.js](https://github.com/jhlywa/chess.js). Die Zugliste enthält SAN. Der Export baut die Partie aus den bestätigten Zügen auf. Dreifache Wiederholung und die 50-Züge-Regel führen in dieser Freizeitvariante automatisch zum Remis. Es gibt keine Wertungszahl.
 
 Die Teilnehmer vertrauen dem Browser des Hosts. Für eine private Runde sollte der Code vertraulich bleiben. Einladungen gehören nicht in öffentliche Beiträge oder Fehlerberichte.
+
+## Schachuhr
+
+Der Host legt beim Öffnen des Raums eine feste Bedenkzeit fest. Der Gast bestätigt sie vor dem Start. Eine ältere Spielversion kann einem Raum ohne Uhr beitreten. Fehlt bei der Anmeldung die Protokollkennung `timeVersion: 1`, weist ein Raum mit Uhr auf die aktuelle Version hin und hält den Platz frei. Bei einem Abbruch im Warteraum verfällt die Bestätigung. Bei einer Revanche stimmen beide dem neuen Start unter gleichen Bedingungen zu.
+
+### Zug und Zeit
+
+Der Host misst mit `performance.now()` in ganzen Millisekunden. Für die Zugentscheidung zählen der zuletzt bestätigte Zeitstand und der Eingang beim Host. Ein Gast sendet einen Spielzug ohne Zeitgutschrift. Die Netzlaufzeit wird nicht abgezogen. Sobald die Frist erreicht ist, gilt die Zeitüberschreitung auch dann, wenn der Browser einen Timer verspätet ausführt. Eine Auswahl, eine angefangene Umwandlung oder ein illegaler Zug ändert die Uhr nicht. Die Zeit der lokalen Regelprüfung geht zulasten keiner Seite.
+
+Beide Seiten beginnen mit Grundzeit plus erstem Fischer-Zuschlag. Weiß läuft zuerst. Ein rechtzeitig abgeschlossener Zug erhält den Zuschlag für den nächsten Zug, sofern die Partie weitergeht. Ein gegnerischer Zug lehnt ein offenes Remisangebot ab. Das Ergebnis hält beide Uhren an. Die Zugliste rekonstruiert beide Restzeiten aus dem Startwert und einem neuen Wert je Halbzug. In der PGN stehen `TimeControl` in Sekunden, nach jedem Zug die Restzeit der ziehenden Seite als `[%clk h:mm:ss.mmm]` und bei einem Zeitverlust `Termination "time forfeit"`.
+
+### Abgleich und Unterbrechungen
+
+Der Host sendet bei jeder Änderung die Version, beide Restzeiten zum Zugbeginn, Zugrecht, Zugbeginn und seinen Sendezeitpunkt. Der Gast schätzt die Differenz der beiden lokalen Zeitachsen über mehrere Hin- und Rückwege. Er verwendet die kürzeste gemessene Laufzeit der letzten 12,5 Sekunden. Nach dem Start folgen kurze Messabstände und danach alle 2,5 Sekunden eine neue Probe. Bei Rückkehr zum Tab startet die Messung erneut. Die Anzeige berechnet sich jeweils aus der Frist. Die Bildwiederholrate ändert sie nicht. Ungleich lange Übertragungswege und gedrosselte Tabs können kurzzeitig unterschiedliche Anzeigen verursachen.
+
+Bei einer Trennung läuft die Uhr beim Host weiter. Der Gast sieht bis zur Rückkehr eine Schätzung, danach den verbindlichen Spielstand. Der Host muss seinen Tab offen halten und den Ruhezustand vermeiden. Schließt er den Raum oder lädt ihn neu, entfällt die zentrale Zeitmessung. Es gibt keinen externen Schiedsrichter und keine Turnierzulassung.
+
+### Entscheidung bei Zeitüberschreitung
+
+Das Spiel prüft, ob die Gegenseite durch irgendeine legale Zugfolge mattsetzen könnte. Auch eine Zugfolge mit Hilfe des Gegners zählt. Bei ausgeschlossener Mattmöglichkeit gibt es Remis. Stellungen ohne Mattmöglichkeit für beide Seiten beenden die Partie mit Uhr schon vor dem Zeitablauf.
+
+Die Mattprüfung nutzt [CHA-Solver](https://github.com/miguel-ambrona/chasolver) über ein lokal eingebettetes WebAssembly-Modul. Es prüft die vom Host aus legalen Zügen erzeugte FEN-Stellung. Falls die Suche ausnahmsweise keine Entscheidung liefert, zeigt das Spiel **Stellung prüfen** und lässt das PGN-Ergebnis mit `*` offen. Vor dem Aktivieren der Uhr prüft der Host das Modul mit zwei bekannten Ergebnissen. Bei fehlender Unterstützung bleibt das Spiel ohne Uhr verfügbar.
+
+Grundlagen sind die [FIDE-Regeln für Online-Schach, insbesondere Artikel 3, 4, 5 und 11.4](https://handbook.fide.com/chapter/OnlineChessRegulations) und das [FIDE-Schiedsrichterhandbuch zum ersten Fischer-Zuschlag, Abschnitt 6.3.2](https://arbiters.fide.com/wp-content/uploads/Publications/Manual/Arbiters_Manual_2025.pdf#page=31). Die Zeitwahl umfasst eine Periode mit optionalem Fischer-Zuschlag. Mehrere Turnierperioden oder eine verzögerte Zeitmessung sind nicht vorgesehen.
 
 ## Was das Gerät verlässt
 
 - Beim Aufruf von GitHub Pages erhält GitHub die übliche Seitenanfrage. Einladungen tragen den Code im URL-Fragment `#raum=`. Er gehört nicht zur HTTP-Anfrage der Seite. Das Teilen der vollständigen Adresse gibt den Code weiter.
 - Erst nach **Raum öffnen** oder **Beitreten** startet die Online-Verbindung. Ein Direkt-Raum nutzt die [PeerJS-Vermittlung](https://peerjs.com/server/getting-started), Google STUN und gegebenenfalls den selbst gewählten TURN-Dienst. Bei WebRTC können Gegenstellen und beteiligte Dienste IP-Adressen sehen. Optionale TURN-Zugangsdaten werden für die Verbindung im Tab verwendet und nicht in die Einladung geschrieben.
 - Im Relay-Modus wird das mitgelieferte iroh-Modul geladen. Der öffentliche [n0-Relay-Dienst](https://docs.iroh.computer/deployment/security-privacy) vermittelt verschlüsselte Daten und kann Verbindungsmetadaten wie IP-Adresse, Zeitpunkt und Datenmenge sehen. Die öffentlichen Dienste können ausfallen. Sie sind für private Freizeitrunden mit unvertraulichen Spielnamen vorgesehen.
-- Die Mitspielenden sehen Namen, Zugrecht, Spielzüge und Ergebnisse. Das Spiel benötigt weder Mikrofon noch Kamera. Das Einlesen eines QR-Codes geschieht auf dem Gerät des Gasts.
-- Der lokale Browser-Test eröffnet zwei WebRTC-Endpunkte ohne externe ICE-Server, lädt das integrierte Relay-Modul und prüft das Zeichnen des Bretts. Ein ausbleibender lokaler Test schließt Verbindungen mit einer anderen Browser-Engine nicht aus.
+- Die Mitspielenden sehen Namen, Zugrecht, Spielzüge, gegebenenfalls Bedenkzeiten und Ergebnisse. Das Spiel benötigt weder Mikrofon noch Kamera. Das Einlesen eines QR-Codes geschieht auf dem Gerät des Gasts.
+- Der lokale Browser-Test eröffnet zwei WebRTC-Endpunkte ohne externe ICE-Server, prüft die Mattmöglichkeit in einer Teststellung für beide Seiten, lädt das integrierte Relay-Modul und prüft das Zeichnen des Bretts. Ein ausbleibender lokaler Test schließt Verbindungen mit einer anderen Browser-Engine nicht aus.
 
 ## WebMCP
 
