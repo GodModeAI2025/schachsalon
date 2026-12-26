@@ -2,6 +2,8 @@
 
 Spiele gegen Stockfish 19 Lite oder zu zweit am selben Brett und online. Nutze auf Wunsch die Schachuhr und entdecke die Ideen hinter den Zügen.
 
+[**Spielszene als GIF** · 6,6 s](bilder/spiel.gif) · [Vorher und nachher](PROMPT.md#bildvergleich) · [Steuerung](PROMPT.md#bedienung) · [Architektur](docs/ARCHITEKTUR.md)
+
 **[Jetzt im Browser spielen](https://godmodeai2025.github.io/schachsalon/)** · Allein oder zu zweit
 
 [![Titelbild von Schachsalon](vorschau.jpg)](https://godmodeai2025.github.io/schachsalon/)

@@ -87,7 +87,9 @@ async function profile(browser,width,height,withoutGPU){
     assert.notEqual(await p.evaluate(()=>document.activeElement.dataset.cell),start);
     await p.keyboard.press('ArrowLeft');
     assert.equal(await p.evaluate(()=>document.activeElement.dataset.cell),start);
-    await p.keyboard.press('Tab');
+    await control(cell(7)).focus();await p.keyboard.press('ArrowRight');
+    assert.equal(await p.evaluate(()=>document.activeElement.dataset.cell),'7');
+    await first.focus();await p.keyboard.press('Tab');
     assert.equal(await p.evaluate(()=>document.activeElement.hasAttribute('data-cell')),false);
     await action('restart');await esc();await shows('#match');
     await action('restart');await action('confirm');await shows('#match');
@@ -96,8 +98,15 @@ async function profile(browser,width,height,withoutGPU){
     assert.equal(await control('#fields button').getAttribute('data-cell'),'63');
     await action('flip');
     const move=async(from,to)=>{await square(from);await shows(cell(to)+'.can');await square(to)};
+    await p.locator('.plate.turning').waitFor({state:'detached'});
     if(mobile)await move(53,45);
-    else await p.dragAndDrop(cell(53),cell(45),{steps:12});
+    else{
+      const a=await control(cell(53)).boundingBox(),d=await control(cell(45)).boundingBox();
+      await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
+      await p.mouse.move(d.x+d.width/2,d.y+d.height/2,{steps:12});
+      await shows(cell(45)+'.can.landing');
+      await p.mouse.up();assert.equal(await p.locator('.landing,.ghost').count(),0);
+    }
     await has('.ledger','f3');
     await move(12,28);await move(54,38);await move(3,39);
     await has('#inside','Schachmatt');await has('.bigresult','Schwarz');

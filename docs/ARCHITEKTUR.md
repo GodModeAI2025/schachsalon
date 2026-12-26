@@ -78,3 +78,15 @@ Die Sicherung enthält vertrauliche Raum- und Sitzdaten. Ein Browserprofil ist e
 Die App rekonstruiert die Stellung aus den SAN-Zügen und gleicht Brett, Zugrecht, Rochaderechte und eine legal nutzbare En-passant-Möglichkeit ab. Das [Eröffnungswerkzeug](../tools/openings/build.py) prüft die fünf Originaldateien vor der Umwandlung. Die deutsche Bezeichnung und ein Hinweis auf ein taktisches Motiv entstehen lokal. Die Kommentare sind weder Bestandteil des Netzprotokolls noch der PGN-Datei. Ein Wechsel zu älteren Zügen ändert den Spielstand nicht.
 
 Beim Wiederherstellen rekonstruiert chess.js die Partie und vergleicht die FEN. Die App zählt die bis zur Speicherung bereits verbrauchte Bedenkzeit und die seitdem vergangene reale Zeit einmal. Danach verwendet sie wieder die monotone Zeit des neuen Tabs. Eine Sicherung mit laufender Uhr und einem Sicherungszeitpunkt in der Zukunft wird abgelehnt. Die Berechnung setzt eine korrekte Systemuhr voraus und bietet keinen Schutz vor Manipulation am Host.
+
+## Grafik und Steuerung · 26. Dezember 2026
+
+HTML-Schaltflächen halten den Tastaturfokus auf dem Brett. Die Vorschau liest den Regelzustand und ändert ihn erst bei einer bestätigten Aktion. Der Hintergrund bleibt von der Trefferfläche getrennt.
+
+Die Vorschau fragt dieselben erlaubten Züge ab wie das Absetzen. Ein Abbruch hebt die Vorschau auf. Gedrehte Bretter behalten die korrekten Koordinaten.
+
+Die Umsetzung liegt in [`index.html`](../index.html), [`tests/verify.cjs`](../tests/verify.cjs).
+
+Die [Vergleichsbilder und die Prüfschritte](../PROMPT.md#bildvergleich) gehören zur Dokumentation. Das Spiel lädt das GIF nie. Die Tests öffneten die HTML-Datei lokal und über HTTP in Chromium, Firefox und WebKit. Die schmale Ansicht ist eine Simulation.
+
+Die Hinweise aus [Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) und [GameDev Skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) wurden für die Reihenfolge der Prüfung genutzt. Erst eine Spielaktion ausführen, dann Eingabe und Rückmeldung getrennt beurteilen. Die vorhandenen Browserprüfungen übernehmen die Wiederholung. Dafür braucht die Spielseite keinen zusätzlichen Dienst.
