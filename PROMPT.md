@@ -16,6 +16,8 @@ Ein breiter Lichtreflex läuft über die Marmoradern. Kontaktschatten setzen die
 
 ## Wiederholbare Prüfung
 
+Prüfe auch das Querformat mit der Safari-Leiste und dem Displayausschnitt auf beiden Seiten. Der Platz für Zeitwahl, Hilfe und Projektlink bleibt in beiden Drehrichtungen erhalten.
+
 Das Brett zweimal drehen. f2–f3, e7–e5, g2–g4 und Dd8–h4 spielen. Das Matt und den letzten Zug im Protokoll prüfen.
 
 Mit eingerichteter Testumgebung laufen `node tests/verify.cjs chromium`, `node tests/verify.cjs webkit`, `node tests/multiplayer.cjs`. Die [Architektur](docs/ARCHITEKTUR.md) nennt die verwendeten Bausteine und die Grenzen der Prüfung.
